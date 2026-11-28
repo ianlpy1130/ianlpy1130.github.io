@@ -237,7 +237,8 @@ video {
 .who { display: flex; align-items: center; gap: 1.5rem; }
 .who .pfp { margin: 0; flex-shrink: 0; }
 .who h1 { margin: 0; }
-.contact { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
+.contact { display: flex; flex-direction: column; align-items: flex-end; gap: 0.35rem; }
+.contact-row { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
 .contact .flags { font-size: 1.6rem; line-height: 1; }
 .contact a { text-underline-offset: 0.2em; white-space: nowrap; }
 .intro { margin-top: 2rem; }
@@ -245,6 +246,8 @@ video {
   .who { gap: 1rem; }
   .who .pfp { width: 6.5rem; height: 6.5rem; }
   .who h1 { font-size: 2.4rem; }
+  .contact { align-items: flex-start; }
+  .contact-row { justify-content: flex-start; }
   .intro { margin-top: 1.5rem; }
 }
 
