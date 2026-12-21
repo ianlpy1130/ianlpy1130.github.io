@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ian Lam</title>
-<meta name="description" content="Ian Lam: physics and statistics student at the University of Chicago.">
+<meta name="description" content="Ian Lam: physics and data science student at the University of Chicago.">
 
 <!--
   HOW TO EDIT THIS FILE
@@ -44,7 +44,7 @@
       </div>
     </div>
     <div class="intro">
-      <p>I study physics and statistics at the University of Chicago. Welcome to my website! Here is where I put all the projects I’ve done, essentially it’s an interactive resume.</p>
+      <p>I study physics and data science at the University of Chicago. Welcome to my website! Here is where I put all the projects I’ve done, essentially it’s an interactive resume.</p>
     </div>
   </section>
 
@@ -55,13 +55,14 @@
       <article class="entry">
         <h3>University of Chicago 🐦‍🔥</h3>
         <p class="date">Sep 2026 to present</p>
-        <p class="body">B.S. in Physics and Statistics, Minor in Data Science. Expected June 2028.</p>
+        <p class="body">B.S. in Physics and Data Science, Minor in Statistics. Expected June 2028.</p>
+        <p class="tags">Computational Physics (Monte Carlo simulation, neural networks), Data Visualization</p>
       </article>
       <article class="entry">
         <h3>Tufts University 🐘</h3>
         <p class="date">Aug 2024 to May 2026</p>
         <p class="body">Coursework in Physics and Mathematics. GPA 3.95 / 4.00.</p>
-        <p class="tags">Computational Statistics, Machine Learning, Computational Linear Algebra, Experimental Physics</p>
+        <p class="tags">Computational Statistics, Machine Learning (PCA, clustering, random forests, XGBoost), Computational Linear Algebra, SQL, Experimental Physics</p>
       </article>
     </div>
   </section>
@@ -74,7 +75,7 @@
         <div class="card-body">
           <h3><a class="card-link" href="projects/mit-lns.html">Research Intern, MIT Laboratory for Nuclear Science</a></h3>
           <p class="meta">Jun 2025 to present<br>Python, TALYS, LISE++</p>
-          <p class="desc">Research on neutron-rich radioisotope production in support of next-generation electric dipole moment experiments. I calibrated nuclear reaction simulations (TALYS) against published measurements to predict protactinium-229 yields for a proposed proton-activation experiment.</p>
+          <p class="desc">I designed an experiment to produce protactinium-229, a rare isotope for next-generation electric dipole moment (EDM) searches, and first-authored its 31-page technical note on production, detection, and radiation safety. I also calibrated nuclear reaction simulations (TALYS) against published measurements for 55 nuclides, cutting median held-out error to 11% and fixing a 4–5× overestimate of Pa-229 production, and co-authored a published report on thorium isotope shifts.</p>
           <div class="card-foot">
             <span class="badge">Research</span>
           </div>
@@ -85,7 +86,7 @@
         <div class="card-body">
           <h3><a class="card-link" href="projects/imc-prosperity.html">IMC Prosperity 4 Trading Competition</a></h3>
           <p class="meta">Apr 2026<br>Python</p>
-          <p class="desc">Team organizer. Top 50 in the U.S. and top 1% worldwide. I led a four-person team and our manual trading strategy, and built Python trading algorithms for simulated multi-asset markets using Black–Scholes pricing, volatility smiles, pairs trading and inventory-aware market making.</p>
+          <p class="desc">Top 50 in the U.S. and top 1% worldwide. I formed and led a four-person team and our manual trading strategy, and built and backtested Python trading algorithms for simulated multi-asset markets using Black–Scholes pricing with volatility smiles, pairs trading and market making, breaking down profit and loss by product to separate real edge from overfitting.</p>
           <div class="card-foot">
             <span class="badge">Top 1% worldwide</span>
           </div>
@@ -101,8 +102,8 @@
       <article class="card">
         <div class="card-body">
           <h3><a class="card-link" href="projects/mapping.html">Mapping Google Street View cars in Kenya</a></h3>
-          <p class="meta">Nov 2026<br>Python, random forests</p>
-          <p class="desc">A GeoGuessr-inspired project: I labeled 967 Street View panoramas by hand and trained a random forest to predict which car filmed every other road in Kenya, which extended to over a million panoramas. It reached 95% accuracy on roads it had never seen, and was correct 98% of the time when at least 90% confident.</p>
+          <p class="meta">Dec 2026<br>Python, scikit-learn, random forests</p>
+          <p class="desc">A GeoGuessr-inspired project: I labeled 967 Street View panoramas by hand and trained a random forest to predict which car filmed each of 121,346 sampled panoramas across Kenya, using active learning to choose which ones to label. It reached 95% accuracy on roads it had never seen, beat a tuned k-nearest-neighbors model (91.6%), and was correct 98% of the time when at least 90% confident. I shared the results as an interactive map and an 11-page report.</p>
           <div class="card-foot">
             <span class="badge">Personal</span>
           </div>
@@ -111,8 +112,8 @@
       <article class="card">
         <div class="card-body">
           <h3><a class="card-link" href="projects/spotify.html">Predicting song chart longevity</a></h3>
-          <p class="meta">Apr to May 2026<br>Course project</p>
-          <p class="desc">We asked whether where a song debuts on the charts predicts how long it stays there, using 5.4 million rows of weekly Spotify data. Early stream growth turned out to matter most.</p>
+          <p class="meta">Apr to May 2026<br>Python, SQL, XGBoost</p>
+          <p class="desc">We asked whether where a song debuts on the charts predicts how long it stays there, using 5.4 million weekly Spotify chart entries (110,000 songs, 77 countries). Comparing Lasso and XGBoost with nested cross-validation, XGBoost reached R² = 0.20 from geography alone, 0.33 with artist and song features, and 0.75 with weeks 2–3 of streams. Early stream growth turned out to matter most.</p>
           <div class="card-foot">
             <span class="badge">Group project</span>
           </div>
@@ -164,7 +165,7 @@
         <div class="card-body">
           <h3><a class="card-link" href="projects/letter-recognition.html">Letter recognition neural network</a></h3>
           <p class="meta">Nov 2026<br>Fortran</p>
-          <p class="desc">Trained neural networks on 20,000 letter samples with 16 features each, comparing network sizes on a validation set. A single hidden layer of 64 neurons reached 94.2% test accuracy, against 77.2% with no hidden layer.</p>
+          <p class="desc">Trained neural networks on 20,000 letter samples with 16 features each, comparing network sizes on a validation set. A single hidden layer of 64 neurons reached 94.2% test accuracy, against 77.2% with no hidden layer. I also caught data leakage: 9.5% of the test rows duplicated training rows.</p>
           <div class="card-foot">
           </div>
         </div>
@@ -177,14 +178,9 @@
     <h2>Activities</h2>
     <div>
       <article class="entry">
-        <h3>Quantitative Trading Sector, Tufts Trading Club</h3>
-        <p class="date">Aug 2025 to May 2026</p>
-        <p class="body">Learned quantitative trading through practice problems and talks from full-time quantitative traders.</p>
-      </article>
-      <article class="entry">
-        <h3>Society of Physics Students, Tufts</h3>
-        <p class="date">Sep 2025 to May 2026</p>
-        <p class="body">Undergraduate representative who organized weekly meetings for physics majors. The chapter received the Outstanding Chapter Award from SPS National in 2025.</p>
+        <h3>Maroon Capital, University of Chicago</h3>
+        <p class="date">Sep 2026 to present</p>
+        <p class="body">Selected member of UChicago's pre-professional finance organization, learning quantitative finance and developing an independent analyst project.</p>
       </article>
       <article class="entry">
         <h3>MIT Quantum Computing Winter School</h3>
@@ -192,9 +188,14 @@
         <p class="body">Simulated quantum circuits with Qiskit in a week-long introductory program.</p>
       </article>
       <article class="entry">
-        <h3>Maroon Capital 2026/27</h3>
-        <p class="date">Sep 2026 to Present</p>
-        <p class="body">Joined UChicago's selective pre-professional organization, learning about basics of quantitative finance and will work on a personal analyst project.</p>
+        <h3>Quantitative Trading Sector, Tufts Trading Club</h3>
+        <p class="date">Aug 2025 to May 2026</p>
+        <p class="body">Practiced quantitative trading problems and attended talks by full-time quantitative traders.</p>
+      </article>
+      <article class="entry">
+        <h3>Society of Physics Students, Tufts</h3>
+        <p class="date">Sep 2025 to May 2026</p>
+        <p class="body">Undergraduate representative who organized weekly meetings for physics majors. The chapter received the Outstanding Chapter Award from SPS National in 2025.</p>
       </article>
     </div>
   </section>
@@ -203,8 +204,12 @@
   <section class="block">
     <h2>Skills</h2>
     <dl class="skills">
-      <dt>Tools</dt>
-      <dd>Python, pandas, NumPy, SciPy, scikit-learn, XGBoost, SHAP, Jupyter, MATLAB, JavaScript</dd>
+      <dt>Programming</dt>
+      <dd>Python, SQL, Fortran, MATLAB, JavaScript, LaTeX</dd>
+      <dt>Machine learning and statistics</dt>
+      <dd>Regression, classification, cross-validation, model evaluation, feature engineering, active learning, Bayesian inference (MCMC), bootstrap, hypothesis testing, time-series analysis</dd>
+      <dt>Libraries and tools</dt>
+      <dd>pandas, NumPy, SciPy, scikit-learn, XGBoost, SHAP, Matplotlib, Seaborn, Tableau, Jupyter, Git</dd>
       <dt>Languages</dt>
       <dd>English, Cantonese, and Mandarin Chinese (native); Spanish (intermediate)</dd>
     </dl>
