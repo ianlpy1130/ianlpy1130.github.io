@@ -1,0 +1,129 @@
+/* =====================================================================
+   Doodles: the looping strips down both sides, and one doodle per heading.
+   Images live in the decor/ folder next to this file.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------- side strips
+   Two fixed strips that repeat the doodle column forever and drift slowly,
+   the left one downward and the right one upward. */
+:root {
+  --strip-width: 68px;            /* how wide each strip is on screen */
+  --strip-ratio: 4.6125;          /* height / width of decor/side-strip.png: keep in sync */
+  --strip-tile: calc(var(--strip-width) * var(--strip-ratio));
+  --strip-gap: 18px;              /* space between a strip and the window edge */
+  --strip-speed: 120s;            /* time for one full loop; bigger = slower */
+  --strip-opacity: 0.55;          /* 1 = solid, 0 = invisible */
+}
+
+.side-strip {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: var(--strip-width);
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--strip-opacity);
+  background-image: url("decor/side-strip.png");
+  background-repeat: repeat-y;
+  background-size: var(--strip-width) var(--strip-tile);
+  animation: strip-loop var(--strip-speed) linear infinite;
+}
+.side-strip.left  { left: var(--strip-gap); }
+.side-strip.right {
+  right: var(--strip-gap);
+  animation-direction: reverse;                         /* drifts the other way */
+  animation-delay: calc(var(--strip-speed) / -2);       /* and starts half a loop later */
+}
+@keyframes strip-loop {
+  from { background-position: 0 0; }
+  to   { background-position: 0 var(--strip-tile); }   /* exactly one tile: seamless */
+}
+
+/* keep the page content above the strips */
+main.page { position: relative; z-index: 1; }
+
+/* ---------------------------------------------------------------- page width
+   A wider home page, always leaving room for the strips. Project pages keep
+   their narrower column, which is easier to read for long text. */
+:root { --page-width: 1080px; }
+main.page:not(.project) {
+  width: auto;
+  max-width: min(var(--page-width), calc(100vw - 2 * (var(--strip-width) + var(--strip-gap) + 32px)));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* no room for strips on narrow screens (phones, small windows) */
+@media (max-width: 1000px) {
+  .side-strip { display: none; }
+}
+/* people who turn off animations get still strips */
+@media (prefers-reduced-motion: reduce) {
+  .side-strip { animation: none; }
+}
+
+/* ---------------------------------------------------------------- heading doodles
+   Each doodle is drawn behind its heading's text. Sizes and offsets are in em,
+   so they scale with the heading's font size. Nudge left/top/etc. to taste. */
+h2.doodle {
+  position: relative;
+  z-index: 0;                     /* doodles sit behind this heading's text only */
+  width: fit-content;             /* the box hugs the word, so doodles wrap the word */
+}
+h2.doodle::before,
+h2.doodle::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+
+/* Education: graduation cap over the top-left corner */
+.doodle-education::before {
+  background-image: url("decor/education.png");
+  width: 2.2em; height: 2.45em;
+  left: -1.45em; top: -1.75em;
+}
+
+/* Experience: magnifying glass above the start of the word */
+.doodle-experience::before {
+  background-image: url("decor/experience.png");
+  width: 2.5em; height: 1.9em;
+  left: -1.1em; top: -1.75em;
+}
+
+/* Projects: light bulb top-left, little zap after the word */
+.doodle-projects::before {
+  background-image: url("decor/projects-bulb.png");
+  width: 1.75em; height: 1.85em;
+  left: -0.95em; top: -1.65em;
+}
+.doodle-projects::after {
+  background-image: url("decor/projects-zap.png");
+  width: 1.2em; height: 0.75em;
+  right: -1.05em; bottom: -0.3em;
+}
+
+/* Activities: the word sits inside the thought cloud */
+.doodle-activities::before {
+  background-image: url("decor/activities.png");
+  left: -1.05em; right: -1em;
+  top: -1.05em; bottom: -1.15em;
+}
+
+/* Skills: the word sits between the two gears */
+.doodle-skills::before {
+  background-image: url("decor/skills.png");
+  left: -1.75em; right: -1.7em;
+  top: -1.05em; bottom: -1.1em;
+}
+
+/* Things I Like: crosses, stars and a heart around the words */
+.doodle-likes::before {
+  background-image: url("decor/likes.png");
+  left: -1.1em; right: -1.05em;
+  top: -1em; bottom: -1.05em;
+}
