@@ -69,6 +69,8 @@ h2.doodle {
   position: relative;
   z-index: 0;                     /* doodles sit behind this heading's text only */
   width: fit-content;             /* the box hugs the word, so doodles wrap the word */
+  height: fit-content;            /* and doesn't stretch down the whole section */
+  align-self: start;              /* (in a grid or flex layout, headings stretch by default) */
 }
 h2.doodle::before,
 h2.doodle::after {
@@ -111,19 +113,19 @@ h2.doodle::after {
 .doodle-activities::before {
   background-image: url("decor/activities.png");
   left: -1.05em; right: -1em;
-  top: -1.05em; bottom: -1.15em;
+  top: -1.05em; height: 3.7em;
 }
 
 /* Skills: the word sits between the two gears */
 .doodle-skills::before {
   background-image: url("decor/skills.png");
   left: -1.75em; right: -1.7em;
-  top: -1.05em; bottom: -1.1em;
+  top: -1.05em; height: 3.65em;
 }
 
 /* Things I Like: crosses, stars and a heart around the words */
 .doodle-likes::before {
   background-image: url("decor/likes.png");
   left: -1.1em; right: -1.05em;
-  top: -1em; bottom: -1.05em;
+  top: -1em; height: 3.55em;
 }
