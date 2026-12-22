@@ -1,0 +1,374 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Street View cars of the world</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root { --bg: #ffffff; --fg: #1d1d1d; --muted: #5f6368; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg: #202124; --fg: #e8eaed; --muted: #a8acb1; } }
+  html, body, #map { height: 100%; margin: 0; }
+  .panel { position: absolute; top: 90px; left: 10px; z-index: 1000; max-width: 290px;
+           background: var(--bg); color: var(--fg); border-radius: 6px; padding: 12px 14px;
+           font: 13px/1.5 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .panel h1 { font-size: 15px; margin: 0 0 6px; }
+  .panel label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .panel .sw { width: 12px; height: 12px; border-radius: 2px; flex: none; }
+  .panel { max-height: calc(100vh - 130px); overflow-y: auto; }
+  .panel .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .panel .more { font: inherit; font-size: 11px; color: var(--muted); background: none; border: none;
+                 cursor: pointer; padding: 0 2px; white-space: nowrap; }
+  .panel .subs { margin: 1px 0 5px 25px; font-size: 12px; }
+  .panel .sub .n { margin-left: auto; padding-left: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .panel select { font: inherit; font-size: 12px; flex: 1; }
+  .panel input[type=color] { width: 18px; height: 16px; padding: 0; border: none; background: none; cursor: pointer; }
+  .panel p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+  .panel hr { border: none; border-top: 1px solid var(--muted); opacity: .4; margin: 8px 0; }
+  .panel .width { display: flex; align-items: center; gap: 8px; }
+  .panel .all { display: flex; gap: 6px; margin: 0 0 6px; }
+  .panel .all button { flex: 1; font: inherit; font-size: 12px; padding: 3px 8px; cursor: pointer;
+                       color: var(--fg); background: transparent; border: 1px solid var(--muted); border-radius: 4px; }
+  .panel .all button:hover { background: rgba(127,127,127,.15); }
+  .panel .width input { flex: 1; }
+
+  .panel { width: 300px; }
+  .search { display: flex; gap: 6px; margin: 4px 0 6px; }
+  .search input { flex: 1; font: inherit; padding: 4px 6px; border: 1px solid var(--muted); border-radius: 4px;
+                  background: var(--bg); color: var(--fg); }
+  .search button, .chips button, .kinds button { font: inherit; font-size: 12px; padding: 3px 8px; cursor: pointer;
+                  color: var(--fg); background: transparent; border: 1px solid var(--muted); border-radius: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  .kinds { display: flex; gap: 5px; margin: 4px 0 8px; flex-wrap: wrap; }
+  .kinds button.on, .chips button.on { background: var(--fg); color: var(--bg); }
+  .panel h2 { font-size: 14px; margin: 6px 0 2px; }
+  .muted { color: var(--muted); font-size: 12px; }
+</style></head>
+<body>
+<div id="map"></div>
+<div class="panel">
+  <h1>Street View cars of the world</h1>
+  <div class="search"><input id="q" list="countries" placeholder="Search a country..."><button id="world" type="button">World</button></div>
+  <datalist id="countries"></datalist>
+  <div id="country"><p class="muted">Loading...</p></div>
+  <hr>
+  <label class="width">Line width <input type="range" id="width" min="0.5" max="8" step="0.25" value="2"><span id="width-value">2x</span></label>
+  <label id="dots-row" hidden><input type="checkbox" id="dots" checked> Dots for trekker coverage when zoomed out</label>
+  <label id="rare-dots-row" hidden><input type="checkbox" id="rare-dots"> Dots for rare cameras (Gen 1, Gen 2, other)</label>
+  <label class="width" id="guess-row" hidden>Guesses <select id="guesses">
+    <option value="all">show all</option>
+    <option value="confident">only confident</option>
+    <option value="unsure">only unsure: worth verifying</option>
+    <option value="none">hide, my checks only</option></select></label>
+  <p>Zoom in for full detail. Click a road to open Street View there.</p>
+  <p class="muted" id="raster-note" hidden>Zoomed out, every road is drawn as map tiles. Notes filters and line width apply once you zoom in.</p>
+</div>
+<script>
+const W = {"countries":[{"name":"Afghanistan","iso3":"AFG","bbox":[60.486,29.392,74.891,38.456]},{"name":"Albania","iso3":"ALB","bbox":[19.281,39.654,21.031,42.648]},{"name":"Algeria","iso3":"DZA","bbox":[-8.683,18.987,11.968,37.092]},{"name":"American Samoa","iso3":"ASM","bbox":[-170.821,-14.36,-170.568,-14.257]},{"name":"Andorra","iso3":"AND","bbox":[1.415,42.434,1.74,42.643]},{"name":"Angola","iso3":"AGO","bbox":[11.743,-18.02,24.047,-5.855]},{"name":"Anguilla","iso3":"AIA","bbox":[-63.16,18.171,-62.98,18.27]},{"name":"Antarctica","iso3":"ATA","bbox":[-180.0,-89.999,180.0,-63.226]},{"name":"Antigua and Barb.","iso3":"ATG","bbox":[-61.887,16.997,-61.686,17.169]},{"name":"Argentina","iso3":"ARG","bbox":[-73.576,-52.357,-53.669,-21.803]},{"name":"Armenia","iso3":"ARM","bbox":[43.439,38.869,46.585,41.291]},{"name":"Aruba","iso3":"ABW","bbox":[-70.066,12.423,-69.896,12.614]},{"name":"Ashmore and Cartier Is.","iso3":"ATC","bbox":[123.572,-12.436,123.595,-12.424]},{"name":"Australia","iso3":"AUS","bbox":[113.185,-39.146,153.617,-10.707]},{"name":"Austria","iso3":"AUT","bbox":[9.524,46.4,17.147,49.001]},{"name":"Azerbaijan","iso3":"AZE","bbox":[45.001,38.399,50.366,41.891]},{"name":"Bahamas","iso3":"BHS","bbox":[-78.435,24.287,-77.735,25.202]},{"name":"Bahrain","iso3":"BHR","bbox":[50.452,25.807,50.617,26.246]},{"name":"Bangladesh","iso3":"BGD","bbox":[88.023,20.79,92.632,26.572]},{"name":"Barbados","iso3":"BRB","bbox":[-59.647,13.062,-59.428,13.318]},{"name":"Belarus","iso3":"BLR","bbox":[23.175,51.265,32.71,56.146]},{"name":"Belgium","iso3":"BEL","bbox":[2.525,49.511,6.364,51.491]},{"name":"Belize","iso3":"BLZ","bbox":[-89.237,15.889,-88.085,18.482]},{"name":"Benin","iso3":"BEN","bbox":[0.763,6.217,3.834,12.384]},{"name":"Bermuda","iso3":"BMU","bbox":[-64.863,32.26,-64.668,32.387]},{"name":"Bhutan","iso3":"BTN","bbox":[88.739,26.702,92.083,28.311]},{"name":"Bolivia","iso3":"BOL","bbox":[-69.646,-22.892,-57.496,-9.71]},{"name":"Bosnia and Herz.","iso3":"BIH","bbox":[15.737,42.56,19.584,45.277]},{"name":"Botswana","iso3":"BWA","bbox":[19.977,-26.854,29.365,-17.788]},{"name":"Br. Indian Ocean Ter.","iso3":"IOT","bbox":[72.35,-7.435,72.499,-7.22]},{"name":"Brazil","iso3":"BRA","bbox":[-74.002,-33.742,-34.805,5.258]},{"name":"British Virgin Is.","iso3":"VGB","bbox":[-64.695,18.399,-64.545,18.446]},{"name":"Brunei","iso3":"BRN","bbox":[114.064,4.024,115.048,5.022]},{"name":"Bulgaria","iso3":"BGR","bbox":[22.344,41.244,28.585,44.238]},{"name":"Burkina Faso","iso3":"BFA","bbox":[-5.524,9.425,2.389,15.078]},{"name":"Burundi","iso3":"BDI","bbox":[29.014,-4.456,30.811,-2.313]},{"name":"Cabo Verde","iso3":"CPV","bbox":[-23.785,14.916,-23.444,15.329]},{"name":"Cambodia","iso3":"KHM","bbox":[102.32,10.411,107.605,14.705]},{"name":"Cameroon","iso3":"CMR","bbox":[8.533,1.676,16.183,13.079]},{"name":"Canada","iso3":"CAN","bbox":[-141.002,41.675,-55.673,71.987]},{"name":"Cayman Is.","iso3":"CYM","bbox":[-81.419,19.272,-81.107,19.385]},{"name":"Central African Rep.","iso3":"CAF","bbox":[14.431,2.27,27.403,10.996]},{"name":"Chad","iso3":"TCD","bbox":[13.448,7.475,23.983,23.445]},{"name":"Chile","iso3":"CHL","bbox":[-75.708,-53.883,-67.009,-17.506]},{"name":"China","iso3":"CHN","bbox":[73.607,20.264,134.752,53.556]},{"name":"Colombia","iso3":"COL","bbox":[-79.025,-4.236,-66.876,12.434]},{"name":"Comoros","iso3":"COM","bbox":[43.227,-11.915,43.492,-11.368]},{"name":"Congo","iso3":"COG","bbox":[11.13,-5.004,18.622,3.687]},{"name":"Cook Is.","iso3":"COK","bbox":[-159.842,-21.25,-159.737,-21.186]},{"name":"Costa Rica","iso3":"CRI","bbox":[-85.908,8.071,-82.564,11.189]},{"name":"Croatia","iso3":"HRV","bbox":[13.517,42.938,19.401,46.535]},{"name":"Cuba","iso3":"CUB","bbox":[-84.887,19.855,-74.137,23.19]},{"name":"Cura\u00e7ao","iso3":"CUW","bbox":[-69.159,12.045,-68.751,12.38]},{"name":"Cyprus","iso3":"CYP","bbox":[32.301,34.57,34.05,35.183]},{"name":"Czechia","iso3":"CZE","bbox":[12.09,48.576,18.832,51.038]},{"name":"C\u00f4te d'Ivoire","iso3":"CIV","bbox":[-8.604,4.351,-2.506,10.724]},{"name":"Dem. Rep. Congo","iso3":"COD","bbox":[12.214,-13.454,31.274,5.312]},{"name":"Denmark","iso3":"DNK","bbox":[8.121,54.806,10.926,57.737]},{"name":"Djibouti","iso3":"DJI","bbox":[41.765,10.941,43.41,12.709]},{"name":"Dominica","iso3":"DMA","bbox":[-61.481,15.227,-61.251,15.633]},{"name":"Dominican Rep.","iso3":"DOM","bbox":[-72.0,17.636,-68.339,19.914]},{"name":"Ecuador","iso3":"ECU","bbox":[-80.963,-4.991,-75.25,1.455]},{"name":"Egypt","iso3":"EGY","bbox":[24.703,21.995,36.871,31.655]},{"name":"El Salvador","iso3":"SLV","bbox":[-90.106,13.164,-87.715,14.431]},{"name":"Eq. Guinea","iso3":"GNQ","bbox":[9.386,0.96,11.335,2.304]},{"name":"Eritrea","iso3":"ERI","bbox":[36.427,12.377,43.117,18.005]},{"name":"Estonia","iso3":"EST","bbox":[23.432,57.525,28.151,59.639]},{"name":"Ethiopia","iso3":"ETH","bbox":[32.999,3.456,47.978,14.852]},{"name":"Faeroe Is.","iso3":"FRO","bbox":[-7.172,61.951,-6.631,62.316]},{"name":"Falkland Is.","iso3":"FLK","bbox":[-59.649,-52.308,-57.792,-51.27]},{"name":"Fiji","iso3":"FJI","bbox":[177.255,-18.264,178.668,-17.313]},{"name":"Finland","iso3":"FIN","bbox":[20.622,59.816,31.537,70.065]},{"name":"Fr. Polynesia","iso3":"PYF","bbox":[-149.635,-17.862,-149.151,-17.496]},{"name":"Fr. S. Antarctic Lands","iso3":"ATF","bbox":[68.77,-49.71,70.555,-48.656]},{"name":"France","iso3":"FRA","bbox":[-4.763,42.34,8.14,51.097]},{"name":"Gabon","iso3":"GAB","bbox":[8.703,-3.916,14.481,2.302]},{"name":"Gambia","iso3":"GMB","bbox":[-16.825,13.064,-13.827,13.812]},{"name":"Georgia","iso3":"GEO","bbox":[39.978,41.07,46.673,43.57]},{"name":"Germany","iso3":"DEU","bbox":[5.858,47.279,15.017,54.903]},{"name":"Ghana","iso3":"GHA","bbox":[-3.244,4.762,1.187,11.167]},{"name":"Greece","iso3":"GRC","bbox":[20.001,36.447,26.625,41.744]},{"name":"Greenland","iso3":"GRL","bbox":[-72.818,59.815,-11.426,83.6]},{"name":"Grenada","iso3":"GRD","bbox":[-61.782,12.008,-61.607,12.237]},{"name":"Guam","iso3":"GUM","bbox":[144.649,13.258,144.941,13.622]},{"name":"Guatemala","iso3":"GTM","bbox":[-92.235,13.737,-88.228,17.816]},{"name":"Guernsey","iso3":"GGY","bbox":[-2.646,49.429,-2.512,49.507]},{"name":"Guinea","iso3":"GIN","bbox":[-15.051,7.216,-7.681,12.674]},{"name":"Guinea-Bissau","iso3":"GNB","bbox":[-16.712,10.94,-13.674,12.68]},{"name":"Guyana","iso3":"GUY","bbox":[-61.391,1.201,-56.483,8.549]},{"name":"Haiti","iso3":"HTI","bbox":[-74.478,18.039,-71.645,19.928]},{"name":"Heard I. and McDonald Is.","iso3":"HMD","bbox":[73.251,-53.185,73.838,-52.966]},{"name":"Honduras","iso3":"HND","bbox":[-89.363,12.979,-83.158,16.024]},{"name":"Hong Kong","iso3":"HKG","bbox":[113.896,22.296,114.335,22.565]},{"name":"Hungary","iso3":"HUN","bbox":[16.093,45.753,22.877,48.553]},{"name":"Iceland","iso3":"ISL","bbox":[-24.476,63.407,-13.556,66.526]},{"name":"India","iso3":"IND","bbox":[68.165,8.078,97.344,35.496]},{"name":"Indian Ocean Ter.","iso3":"IOA","bbox":[105.584,-10.564,105.725,-10.431]},{"name":"Indonesia","iso3":"IDN","bbox":[108.906,-4.17,118.985,4.371]},{"name":"Iran","iso3":"IRN","bbox":[44.023,25.102,63.305,39.769]},{"name":"Iraq","iso3":"IRQ","bbox":[38.774,29.064,48.546,37.372]},{"name":"Ireland","iso3":"IRL","bbox":[-10.39,51.474,-6.027,55.366]},{"name":"Isle of Man","iso3":"IMN","bbox":[-4.785,54.059,-4.338,54.407]},{"name":"Israel","iso3":"ISR","bbox":[34.245,29.477,35.888,33.416]},{"name":"Italy","iso3":"ITA","bbox":[6.628,37.939,18.486,47.082]},{"name":"Jamaica","iso3":"JAM","bbox":[-78.34,17.715,-76.211,18.522]},{"name":"Japan","iso3":"JPN","bbox":[130.889,33.487,141.993,41.506]},{"name":"Jersey","iso3":"JEY","bbox":[-2.236,49.17,-2.01,49.266]},{"name":"Jordan","iso3":"JOR","bbox":[34.951,29.19,39.293,33.372]},{"name":"Kazakhstan","iso3":"KAZ","bbox":[46.609,40.609,87.323,55.39]},{"name":"Kenya","iso3":"KEN","bbox":[33.9,-4.692,41.884,5.492]},{"name":"Kiribati","iso3":"KIR","bbox":[-157.579,1.732,-157.176,2.029]},{"name":"Kosovo","iso3":"KOS","bbox":[20.029,41.854,21.753,43.261]},{"name":"Kuwait","iso3":"KWT","bbox":[46.531,28.533,48.442,30.097]},{"name":"Kyrgyzstan","iso3":"KGZ","bbox":[69.229,39.208,80.246,43.24]},{"name":"Laos","iso3":"LAO","bbox":[100.115,13.921,107.653,22.495]},{"name":"Latvia","iso3":"LVA","bbox":[21.015,55.668,28.202,58.063]},{"name":"Lebanon","iso3":"LBN","bbox":[35.109,33.076,36.585,34.679]},{"name":"Lesotho","iso3":"LSO","bbox":[27.052,-30.642,29.391,-28.582]},{"name":"Liberia","iso3":"LBR","bbox":[-11.508,4.351,-7.4,8.538]},{"name":"Libya","iso3":"LBY","bbox":[9.31,19.497,25.15,33.182]},{"name":"Liechtenstein","iso3":"LIE","bbox":[9.479,47.057,9.611,47.271]},{"name":"Lithuania","iso3":"LTU","bbox":[21.046,53.893,26.776,56.411]},{"name":"Luxembourg","iso3":"LUX","bbox":[5.725,49.445,6.494,50.167]},{"name":"Macao","iso3":"MAC","bbox":[113.479,22.196,113.548,22.246]},{"name":"Madagascar","iso3":"MDG","bbox":[43.257,-25.571,50.483,-12.08]},{"name":"Malawi","iso3":"MWI","bbox":[32.67,-17.131,35.893,-9.395]},{"name":"Malaysia","iso3":"MYS","bbox":[109.539,0.862,119.266,6.99]},{"name":"Maldives","iso3":"MDV","bbox":[73.473,4.155,73.528,4.248]},{"name":"Mali","iso3":"MLI","bbox":[-12.281,10.143,4.235,24.996]},{"name":"Malta","iso3":"MLT","bbox":[14.351,35.82,14.566,35.978]},{"name":"Marshall Is.","iso3":"MHL","bbox":[171.036,7.069,171.394,7.172]},{"name":"Mauritania","iso3":"MRT","bbox":[-17.064,14.745,-4.823,27.286]},{"name":"Mauritius","iso3":"MUS","bbox":[57.318,-20.513,57.792,-19.99]},{"name":"Mexico","iso3":"MEX","bbox":[-117.128,14.545,-86.772,32.715]},{"name":"Micronesia","iso3":"FSM","bbox":[158.128,6.791,158.335,6.978]},{"name":"Moldova","iso3":"MDA","bbox":[26.619,45.45,30.131,48.478]},{"name":"Monaco","iso3":"MCO","bbox":[7.378,43.732,7.439,43.771]},{"name":"Mongolia","iso3":"MNG","bbox":[87.743,41.596,119.898,52.117]},{"name":"Montenegro","iso3":"MNE","bbox":[18.436,41.869,20.348,43.542]},{"name":"Montserrat","iso3":"MSR","bbox":[-62.223,16.681,-62.148,16.81]},{"name":"Morocco","iso3":"MAR","bbox":[-17.003,21.421,-1.066,35.93]},{"name":"Mozambique","iso3":"MOZ","bbox":[30.222,-26.862,40.845,-10.464]},{"name":"Myanmar","iso3":"MMR","bbox":[92.18,10.035,101.147,28.517]},{"name":"N. Cyprus","iso3":"CYN","bbox":[32.713,35.0,34.556,35.662]},{"name":"N. Mariana Is.","iso3":"MNP","bbox":[145.684,15.107,145.822,15.265]},{"name":"Namibia","iso3":"NAM","bbox":[11.722,-28.939,25.259,-16.968]},{"name":"Nauru","iso3":"NRU","bbox":[166.907,-0.551,166.958,-0.489]},{"name":"Nepal","iso3":"NPL","bbox":[80.052,26.36,88.162,30.387]},{"name":"Netherlands","iso3":"NLD","bbox":[3.449,50.75,7.197,53.441]},{"name":"New Caledonia","iso3":"NCL","bbox":[164.037,-22.376,167.004,-20.142]},{"name":"New Zealand","iso3":"NZL","bbox":[166.478,-46.631,174.37,-40.49]},{"name":"Nicaragua","iso3":"NIC","bbox":[-87.67,10.735,-83.158,15.008]},{"name":"Niger","iso3":"NER","bbox":[0.164,11.696,15.963,23.518]},{"name":"Nigeria","iso3":"NGA","bbox":[2.686,4.277,14.627,13.873]},{"name":"Niue","iso3":"NIU","bbox":[-169.948,-19.138,-169.793,-18.966]},{"name":"Norfolk Island","iso3":"NFK","bbox":[167.906,-29.096,167.99,-29.014]},{"name":"North Korea","iso3":"PRK","bbox":[124.349,37.719,130.687,42.998]},{"name":"North Macedonia","iso3":"MKD","bbox":[20.449,40.85,23.006,42.358]},{"name":"Norway","iso3":"NOR","bbox":[4.91,58.021,30.961,71.091]},{"name":"Oman","iso3":"OMN","bbox":[51.978,16.648,59.837,24.979]},{"name":"Pakistan","iso3":"PAK","bbox":[60.843,23.753,77.049,37.037]},{"name":"Palau","iso3":"PLW","bbox":[134.506,7.361,134.66,7.712]},{"name":"Palestine","iso3":"PSX","bbox":[34.873,31.351,35.572,32.534]},{"name":"Panama","iso3":"PAN","bbox":[-83.027,7.22,-77.196,9.598]},{"name":"Papua New Guinea","iso3":"PNG","bbox":[140.862,-10.655,150.85,-2.61]},{"name":"Paraguay","iso3":"PRY","bbox":[-62.651,-27.554,-54.242,-19.286]},{"name":"Peru","iso3":"PER","bbox":[-81.337,-18.346,-68.685,-0.042]},{"name":"Philippines","iso3":"PHL","bbox":[119.762,12.567,124.143,18.615]},{"name":"Pitcairn Is.","iso3":"PCN","bbox":[-128.35,-24.413,-128.29,-24.323]},{"name":"Poland","iso3":"POL","bbox":[14.129,49.021,24.106,54.838]},{"name":"Portugal","iso3":"PRT","bbox":[-9.48,37.005,-6.213,42.137]},{"name":"Puerto Rico","iso3":"PRI","bbox":[-67.264,17.947,-65.621,18.522]},{"name":"Qatar","iso3":"QAT","bbox":[50.755,24.565,51.609,26.153]},{"name":"Romania","iso3":"ROU","bbox":[20.242,43.671,29.706,48.263]},{"name":"Russia","iso3":"RUS","bbox":[27.352,41.199,180.0,77.73]},{"name":"Rwanda","iso3":"RWA","bbox":[28.858,-2.809,30.877,-1.063]},{"name":"S. Geo. and the Is.","iso3":"SGS","bbox":[-38.017,-54.867,-35.799,-53.984]},{"name":"S. Sudan","iso3":"SDS","bbox":[24.147,3.491,35.268,12.223]},{"name":"Saint Helena","iso3":"SHN","bbox":[-5.783,-16.004,-5.66,-15.906]},{"name":"Saint Lucia","iso3":"LCA","bbox":[-61.073,13.718,-60.887,14.093]},{"name":"Samoa","iso3":"WSM","bbox":[-172.779,-13.804,-172.177,-13.465]},{"name":"San Marino","iso3":"SMR","bbox":[12.397,43.894,12.515,43.99]},{"name":"Saudi Arabia","iso3":"SAU","bbox":[34.616,16.372,55.641,32.125]},{"name":"Senegal","iso3":"SEN","bbox":[-17.536,12.328,-11.382,16.679]},{"name":"Serbia","iso3":"SRB","bbox":[18.839,42.242,22.977,46.169]},{"name":"Seychelles","iso3":"SYC","bbox":[55.383,-4.786,55.543,-4.559]},{"name":"Siachen Glacier","iso3":"KAS","bbox":[76.767,35.11,77.799,35.662]},{"name":"Sierra Leone","iso3":"SLE","bbox":[-13.293,6.907,-10.283,9.997]},{"name":"Singapore","iso3":"SGP","bbox":[103.65,1.265,103.996,1.447]},{"name":"Sint Maarten","iso3":"SXM","bbox":[-63.125,18.019,-63.011,18.069]},{"name":"Slovakia","iso3":"SVK","bbox":[16.863,47.763,22.539,49.598]},{"name":"Slovenia","iso3":"SVN","bbox":[13.378,45.428,16.516,46.863]},{"name":"Solomon Is.","iso3":"SLB","bbox":[159.607,-9.929,160.819,-9.269]},{"name":"Somalia","iso3":"SOM","bbox":[40.964,-1.695,51.39,11.984]},{"name":"Somaliland","iso3":"SOL","bbox":[42.656,7.997,48.939,11.5]},{"name":"South Africa","iso3":"ZAF","bbox":[16.448,-34.786,32.886,-22.146]},{"name":"South Korea","iso3":"KOR","bbox":[126.161,34.314,129.573,38.623]},{"name":"Spain","iso3":"ESP","bbox":[-9.236,36.026,3.307,43.765]},{"name":"Sri Lanka","iso3":"LKA","bbox":[79.708,5.949,81.877,9.813]},{"name":"St-Barth\u00e9lemy","iso3":"BLM","bbox":[-62.875,17.875,-62.8,17.922]},{"name":"St-Martin","iso3":"MAF","bbox":[-63.123,18.069,-63.009,18.115]},{"name":"St. Kitts and Nevis","iso3":"KNA","bbox":[-62.84,17.224,-62.631,17.403]},{"name":"St. Pierre and Miquelon","iso3":"SPM","bbox":[-56.387,46.795,-56.255,47.099]},{"name":"St. Vin. and Gren.","iso3":"VCT","bbox":[-61.277,13.142,-61.124,13.359]},{"name":"Sudan","iso3":"SDN","bbox":[21.825,8.666,38.609,22.202]},{"name":"Suriname","iso3":"SUR","bbox":[-58.054,1.842,-53.99,5.993]},{"name":"Sweden","iso3":"SWE","bbox":[11.147,55.346,24.155,69.037]},{"name":"Switzerland","iso3":"CHE","bbox":[5.97,45.83,10.455,47.776]},{"name":"Syria","iso3":"SYR","bbox":[35.764,32.317,42.359,37.297]},{"name":"S\u00e3o Tom\u00e9 and Principe","iso3":"STP","bbox":[6.468,0.047,6.75,0.404]},{"name":"Taiwan","iso3":"TWN","bbox":[120.072,21.925,121.929,25.277]},{"name":"Tajikistan","iso3":"TJK","bbox":[67.35,36.684,75.119,41.035]},{"name":"Tanzania","iso3":"TZA","bbox":[29.323,-11.716,40.464,-0.995]},{"name":"Thailand","iso3":"THA","bbox":[97.374,5.637,105.641,20.424]},{"name":"Timor-Leste","iso3":"TLS","bbox":[124.915,-9.512,127.296,-8.316]},{"name":"Togo","iso3":"TGO","bbox":[-0.09,6.089,1.778,11.116]},{"name":"Tonga","iso3":"TON","bbox":[-175.362,-21.264,-175.078,-21.068]},{"name":"Trinidad and Tobago","iso3":"TTO","bbox":[-61.906,10.065,-60.918,10.84]},{"name":"Tunisia","iso3":"TUN","bbox":[7.496,30.229,11.536,37.34]},{"name":"Turkey","iso3":"TUR","bbox":[26.096,35.831,44.817,42.063]},{"name":"Turkmenistan","iso3":"TKM","bbox":[52.494,35.171,66.629,42.778]},{"name":"Turks and Caicos Is.","iso3":"TCA","bbox":[-71.848,21.752,-71.637,21.852]},{"name":"Tuvalu","iso3":"TUV","bbox":[179.196,-8.535,179.217,-8.466]},{"name":"U.S. Virgin Is.","iso3":"VIR","bbox":[-64.889,17.702,-64.58,17.794]},{"name":"Uganda","iso3":"UGA","bbox":[29.562,-1.47,34.978,4.22]},{"name":"Ukraine","iso3":"UKR","bbox":[22.132,45.234,40.128,52.354]},{"name":"United Arab Emirates","iso3":"ARE","bbox":[51.568,22.621,56.388,26.068]},{"name":"United Kingdom","iso3":"GBR","bbox":[-6.134,50.021,1.747,58.65]},{"name":"United States of America","iso3":"USA","bbox":[-124.71,25.133,-66.987,49.37]},{"name":"Uruguay","iso3":"URY","bbox":[-58.438,-34.933,-53.126,-30.101]},{"name":"Uzbekistan","iso3":"UZB","bbox":[55.976,37.172,73.137,45.555]},{"name":"Vanuatu","iso3":"VUT","bbox":[166.526,-15.635,167.201,-14.637]},{"name":"Vatican","iso3":"VAT","bbox":[12.428,41.898,12.439,41.906]},{"name":"Venezuela","iso3":"VEN","bbox":[-73.366,0.688,-59.829,12.178]},{"name":"Vietnam","iso3":"VNM","bbox":[102.127,8.583,109.445,23.345]},{"name":"W. Sahara","iso3":"SAH","bbox":[-17.099,20.806,-8.682,27.656]},{"name":"Wallis and Futuna Is.","iso3":"WLF","bbox":[-178.194,-14.325,-178.044,-14.232]},{"name":"Yemen","iso3":"YEM","bbox":[42.658,12.608,53.086,18.996]},{"name":"Zambia","iso3":"ZMB","bbox":[21.979,-18.042,33.662,-8.194]},{"name":"Zimbabwe","iso3":"ZWE","bbox":[25.224,-22.402,33.007,-15.643]},{"name":"eSwatini","iso3":"SWZ","bbox":[30.788,-27.31,32.113,-25.743]},{"name":"\u00c5land","iso3":"ALD","bbox":[19.672,60.082,20.259,60.406]}],"layers":[{"iso3":"KEN","country":"Kenya","kind":"car","url":"../kenya-sv-cars/output/kenya_car_lines.json","mb":2.5},{"iso3":"KEN","country":"Kenya","kind":"camera","url":"../kenya-sv-cars/output/kenya_camera_lines.json","mb":2.4}],"outlines":{"type":"FeatureCollection","features":[{"id":"132","type":"Feature","properties":{"iso3":"KEN"},"geometry":{"type":"MultiPolygon","coordinates":[[[[41.118164,-2.100098],[40.976465,-2.109766],[41.130664,-2.053027],[41.118164,-2.100098]]],[[[33.903223,-1.002051],[33.943164,0.173779],[34.481738,1.042139],[34.798633,1.244531],[34.783594,1.381152],[34.978223,1.773633],[34.905762,2.479687],[34.74248,2.818115],[34.447852,3.163477],[34.437695,3.650586],[34.165039,3.812988],[33.976074,4.220215],[35.268359,5.492285],[35.325293,5.364893],[35.468652,5.419092],[35.74502,5.343994],[35.763086,4.808008],[36.021973,4.468115],[36.905566,4.411475],[38.086133,3.648828],[39.494434,3.456104],[39.842188,3.851465],[40.765234,4.273047],[41.14043,3.962988],[41.883984,3.977734],[41.341797,3.20166],[40.964453,2.814648],[40.978711,-0.870313],[41.521875,-1.572266],[41.532715,-1.695312],[41.26748,-1.94502],[40.889746,-2.023535],[40.898242,-2.269922],[40.644141,-2.539453],[40.404492,-2.555664],[40.222461,-2.688379],[40.11543,-3.250586],[39.860938,-3.576758],[39.731641,-3.993262],[39.376953,-4.625488],[39.190137,-4.677246],[37.797266,-3.674414],[37.608203,-3.49707],[37.687988,-3.246191],[37.643848,-3.04541],[33.903223,-1.002051]]]]}}]}};
+function svWidth(z) { return Math.max(1, Math.min(6, 0.5 * z - 2)); }
+function svLink(lat, lng) { return "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" +
+  lat.toFixed(6) + "," + lng.toFixed(6) + "&pitch=-60&fov=100"; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let A = null;               // map adapter (Google or Leaflet), set below
+let cur = null;             // { D, tiles }: the layer on screen
+const cache = {};           // url -> loaded layer data
+let hidden = new Set();     // "category:note" keys switched off (one set per layer, kept as you move around)
+let widthScale = 2, guessMode = "all", dotsOn = true, rareDotsOn = false;
+const isTrekker = c => /trekker|scout/.test(c.label);
+const DOTS_MAX_ZOOM = 8;    // up to this zoom, trekker coverage also gets dots so it's easy to spot
+const OUTLINE_MAX_ZOOM = 5; // highlighted countries are clickable below this zoom
+
+function levelFor(D, z) { if (D.chunks) return 0; const i = D.levels.findIndex(l => z <= l.maxZoom); return i < 0 ? D.levels.length - 1 : i; }
+function onScreen(bb, v) {
+  if (!v) return true;
+  let [w, s, e, n] = v;
+  if (e < w || e - w > 300) { w = -180; e = 180; }
+  const dx = (e - w) * 0.25, dy = (n - s) * 0.25;
+  return !(bb[2] < w - dx || bb[0] > e + dx || bb[3] < s - dy || bb[1] > n + dy);
+}
+function styleFor(p) {
+  const c = cur.D.cats[p.c], w = svWidth(A.zoom()) * widthScale, f = p.f || 0;
+  const visible = !hidden.has(p.c + ":" + p.s) &&
+    (!f || guessMode === "all" || guessMode === (f === 1 ? "confident" : "unsure"));
+  return { color: c.color, weight: w, opacity: 0.95, visible, z: c.label ? 2 : 1 };
+}
+function dotStyle(p) {
+  const c = cur.D.cats[p.c];
+  const visible = (isTrekker(c) ? dotsOn : rareDotsOn) && c.subs.some((_, si) => !hidden.has(p.c + ":" + si));
+  return { color: cur.D.cats[p.c].color, visible, r: 4 + 1.5 * Math.log10(p.n + 1) };
+}
+// Zoomed out, lines come from pre-drawn tiles. To follow the "Line width" slider, each tile
+// image is drawn into a canvas and thickened: spread sideways by r pixels, then up and down.
+const RASTER_BASE_PX = 1.6;                 // tiles are drawn about this wide (screen px)
+// Thickening grows with zoom, so a whole dense country (India at zoom 5) doesn't merge into one
+// solid block, while a single country view (zoom 6-8) gets the full effect of the slider.
+const zoomFactor = z => Math.min(1, Math.max(0.25, (z - 3) / 4));
+const rasterRadius = z => Math.round(Math.max(0, widthScale - 1) * RASTER_BASE_PX * zoomFactor(z));   // tile px
+// Colours that replace the ones stored in a layer (no rebuild needed): purple badcam was too
+// close to Gen 4 blue, so badcam is amber and trekker moves to magenta.
+const COLOR_FIX = { gen3_badcam: "#f59e0b", gen3_trekker: "#c51b7d" };
+function drawThick(canvas, url, zoom, color, done) {
+  const img = new Image();
+  img.onload = () => {
+    const r = rasterRadius(zoom), ctx = canvas.getContext("2d");
+    if (!r) ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    else {
+      const tmp = document.createElement("canvas"); tmp.width = canvas.width; tmp.height = canvas.height;
+      const t = tmp.getContext("2d");
+      for (let dx = -r; dx <= r; dx++) t.drawImage(img, dx, 0, canvas.width, canvas.height);
+      for (let dy = -r; dy <= r; dy++) ctx.drawImage(tmp, 0, dy);
+    }
+    // repaint in the category's current colour, keeping the soft edges
+    ctx.globalCompositeOperation = "source-in"; ctx.fillStyle = color;
+    ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalCompositeOperation = "source-over";
+    if (done) done();
+  };
+  img.onerror = () => done && done();
+  img.src = url;
+}
+function rasterFor(key) {           // map-tile layer for one "category_guess_note" key and line width
+  const id = key + "@" + widthScale;
+  if (!cur.rasters[id]) {
+    const have = new Set(cur.D.raster.tiles[key]), base = cur.base + cur.D.raster.base + "/" + key + "/";
+    const color = cur.D.cats[+key.split("_")[0]].color;
+    cur.rasters[id] = A.makeRaster((x, y, z) => {
+      const n = 2 ** z; x = ((x % n) + n) % n;
+      const k = z + "/" + x + "/" + y; return have.has(k) ? base + k + ".png" : null; }, color);
+  }
+  return cur.rasters[id];
+}
+function updateRasters(useRaster) {
+  const R = cur.D.raster; if (!R) return;
+  const want = useRaster ? Object.keys(R.tiles).filter(key => {
+    const [ci, fi, si] = key.split("_").map(Number);     // category, checked/guessed, note
+    const on = si === undefined ? cur.D.cats[ci].subs.some((_, s) => !hidden.has(ci + ":" + s))
+                                : !hidden.has(ci + ":" + si);
+    return on && (!fi || guessMode === "all" || guessMode === (fi === 1 ? "confident" : "unsure"));
+  }) : [];
+  const sig = want.join(",") + "@" + widthScale;
+  if (sig !== cur.rasterSig) { A.setRasters(want.map(rasterFor)); cur.rasterSig = sig; }
+}
+function update() {
+  A.showOutlines(A.zoom() < OUTLINE_MAX_ZOOM);
+  if (!cur) return;
+  const li = levelFor(cur.D, A.zoom()), v = A.bounds();
+  const useRaster = !!cur.D.raster && A.zoom() <= cur.D.raster.maxZoom;
+  updateRasters(useRaster);
+  let added = false;
+  cur.tiles.forEach(t => {
+    const want = !useRaster && t.li === li && onScreen(t.bbox, v);
+    if (want) {
+      if (!t.fc) {                       // world layer: this square's lines are fetched when first needed
+        if (t.url && !t.loading) {
+          t.loading = true;
+          fetch(t.url).then(r => r.json()).then(fc => { t.fc = fc; t.loading = false; if (cur && cur.tiles.includes(t)) update(); })
+                      .catch(() => { t.loading = false; });
+        }
+        return;
+      }
+      if (!t.h) t.h = A.makeTile(t.fc);
+      A.style(t.h, styleFor);
+      if (!t.on) { A.show(t.h, true); t.on = added = true; }
+    } else if (t.on) { A.show(t.h, false); t.on = false; }
+  });
+  if (cur.dots) {
+    const want = (dotsOn || rareDotsOn) && A.zoom() <= DOTS_MAX_ZOOM;
+    A.styleDots(cur.dots, dotStyle);
+    if (want && (!cur.dotsOn || added)) { A.show(cur.dots, false); A.show(cur.dots, true); }  // keep dots on top
+    else if (!want && cur.dotsOn) A.show(cur.dots, false);
+    cur.dotsOn = want;
+  }
+}
+function clearLayer() {
+  if (cur) { cur.tiles.forEach(t => { if (t.on) A.show(t.h, false); });
+             if (cur.dots && cur.dotsOn) A.show(cur.dots, false);
+             A.setRasters([]); }
+  cur = null;
+}
+
+// ------------------------------------------------------------------ layers & panel
+const byIso = Object.fromEntries(W.countries.map(c => [c.iso3, c]));
+const worldLayer = W.layers.find(l => l.iso3 === "WORLD") || null;
+const hiddenByUrl = {};
+const WORLD_VIEW = [-170, -55, 180, 75];
+
+function layersFor(iso3) {    // a country's own layers, plus the whole-world camera layer
+  let own = W.layers.filter(l => l.iso3 === iso3);
+  if (worldLayer) own = own.filter(l => l.kind !== "camera");   // the world layer already shows cameras
+  return worldLayer ? [worldLayer, ...own] : own;
+}
+function fillSearch() {
+  const mine = new Set(W.layers.filter(l => l.kind === "car").map(l => l.iso3));
+  document.getElementById("countries").innerHTML = W.countries.map(c =>
+    '<option value="' + esc(c.name) + '">' + (mine.has(c.iso3) ? "has your car map" : "") + "</option>").join("");
+}
+function findCountry(q) {
+  q = q.trim().toLowerCase(); if (!q) return null;
+  return W.countries.find(c => c.name.toLowerCase() === q) ||
+         W.countries.find(c => c.name.toLowerCase().startsWith(q)) ||
+         W.countries.find(c => c.name.toLowerCase().includes(q));
+}
+function categoryHtml(c, ci) {
+  const on = si => !hidden.has(ci + ":" + si);
+  const more = c.subs.length > 1 ? '<button type="button" class="more" data-c="' + ci + '">notes \u25B8</button>' : "";
+  const rows = c.subs.map((s, si) => '<label class="sub"><input type="checkbox" class="sub-box" data-c="' + ci +
+    '" data-s="' + si + '"' + (on(si) ? " checked" : "") + ">" + esc(s.n) + '<span class="n">' + esc(s.k) + "</span></label>").join("");
+  return '<div class="cat"><div class="row"><label><input type="checkbox" class="cat-box" data-c="' + ci + '"' +
+    (c.subs.some((_, si) => on(si)) ? " checked" : "") + '><span class="sw" style="background:' + c.color + '"></span>' +
+    esc(c.name) + "</label>" + more + '</div><div class="subs" data-c="' + ci + '" hidden>' + rows + "</div></div>";
+}
+function buildPanel(title, layers, active) {
+  const D = cur.D, el = document.getElementById("country");
+  const kinds = layers.length > 1 ? '<div class="kinds">' + layers.map(l => '<button type="button" data-url="' + l.url +
+    '"' + (l.url === active ? ' class="on"' : "") + ">" + esc({"car": "Cars (your labels + model)", "camera": "Camera generation (Gen 3 / Gen 4)", "world": "Camera generation (whole world)"}[l.iso3 === "WORLD" ? "world" : l.kind] || l.kind) +
+    "</button>").join("") + "</div>" : "";
+  el.innerHTML = "<h2>" + esc(title) + "</h2>" + kinds +
+    '<div class="all"><button type="button" id="select-all">Select all</button><button type="button" id="clear-all">Clear all</button></div>' +
+    D.cats.map(categoryHtml).join("");
+  el.querySelectorAll(".kinds button").forEach(b => b.addEventListener("click", () => showLayer(title, layers, b.dataset.url)));
+  const catBoxes = [...el.querySelectorAll("input.cat-box")], subBoxes = [...el.querySelectorAll("input.sub-box")];
+  const subsOf = c => subBoxes.filter(b => b.dataset.c === c);
+  const sync = () => {
+    hidden.clear();
+    subBoxes.forEach(b => { if (!b.checked) hidden.add(b.dataset.c + ":" + b.dataset.s); });
+    catBoxes.forEach(cb => { const m = subsOf(cb.dataset.c), on = m.filter(b => b.checked).length;
+      cb.checked = on > 0; cb.indeterminate = on > 0 && on < m.length; });
+    update();
+  };
+  catBoxes.forEach(cb => { const m = subsOf(cb.dataset.c), on = m.filter(b => b.checked).length;
+    cb.indeterminate = on > 0 && on < m.length; });
+  catBoxes.forEach(cb => cb.addEventListener("change", () => { subsOf(cb.dataset.c).forEach(b => b.checked = cb.checked); sync(); }));
+  subBoxes.forEach(b => b.addEventListener("change", sync));
+  el.querySelectorAll("button.more").forEach(btn => btn.addEventListener("click", () => {
+    const box = el.querySelector('.subs[data-c="' + btn.dataset.c + '"]');
+    box.hidden = !box.hidden; btn.textContent = box.hidden ? "notes \u25B8" : "notes \u25BE"; }));
+  el.querySelector("#select-all").addEventListener("click", () => { subBoxes.forEach(b => b.checked = true); sync(); });
+  el.querySelector("#clear-all").addEventListener("click", () => { subBoxes.forEach(b => b.checked = false); sync(); });
+  const spotCats = new Set((D.spots ? D.spots.features : []).map(f => f.properties.c));
+  document.getElementById("dots-row").hidden = ![...spotCats].some(c => isTrekker(D.cats[c]));
+  document.getElementById("rare-dots-row").hidden = ![...spotCats].some(c => !isTrekker(D.cats[c]));
+  document.getElementById("raster-note").hidden = !D.raster;
+  const g = document.getElementById("guess-row");
+  if (g) { g.hidden = !D.guesses;
+    document.querySelector('#guesses option[value="confident"]').textContent = "only confident (" + D.conf + "%+)"; }
+}
+async function showLayer(title, layers, url) {
+  if (cur && cur.url === url) { buildPanel(title, layers, url); update(); return; }   // same layer: just retitle
+  const el = document.getElementById("country");
+  if (!cache[url]) {
+    const l = layers.find(x => x.url === url);
+    el.innerHTML = "<h2>" + esc(title) + '</h2><p class="muted">Loading ' + l.mb + " MB...</p>";
+    try { cache[url] = await (await fetch(url)).json(); }
+    catch (e) { el.innerHTML = "<h2>" + esc(title) + '</h2><p class="muted">Couldn\'t load ' + esc(url) +
+      ". Is the server running from the folder that holds your projects?</p>"; return; }
+  }
+  clearLayer();
+  const D = cache[url], base = url.replace(/[^/]*$/, "");
+  D.cats.forEach(c => { if (COLOR_FIX[c.label]) c.color = COLOR_FIX[c.label]; });
+  hidden = hiddenByUrl[url] || (hiddenByUrl[url] = new Set());
+  cur = { D, url, base,
+          tiles: D.chunks ? D.chunks.map(ch => ({ bbox: ch.bbox, li: 0, url: base + ch.url, fc: null, on: false, h: null }))
+                          : D.levels.map((lvl, li) => lvl.tiles.map(t => ({ fc: t.fc, bbox: t.bbox, li, on: false, h: null }))).flat(),
+          dots: D.spots && D.spots.features.length ? A.makeDots(D.spots) : null, dotsOn: false,
+          rasters: {}, rasterSig: null };
+  buildPanel(title, layers, url);
+  update();
+}
+async function selectCountry(iso3) {
+  const country = byIso[iso3]; if (!country) return;
+  document.getElementById("q").value = country.name;
+  const layers = layersFor(iso3), own = layers.find(l => l.iso3 === iso3);
+  const bb = own && cache[own.url] ? cache[own.url].bounds : country.bbox;
+  const flying = A.fly(bb);
+  if (!layers.length) {
+    clearLayer(); update();
+    document.getElementById("country").innerHTML = "<h2>" + esc(country.name) +
+      '</h2><p class="muted">No map for this country yet.</p>';
+    return flying;
+  }
+  // stay on the layer you're looking at (e.g. the world camera map) if it covers this country
+  const keep = cur && layers.some(l => l.url === cur.url) ? cur.url : (layers.find(l => l.kind === "car") || layers[0]).url;
+  await Promise.all([flying, showLayer(country.name, layers, keep)]);
+}
+function showWorld(fly) {
+  document.getElementById("q").value = "";
+  if (fly) A.fly(WORLD_VIEW);
+  if (worldLayer) return showLayer("Whole world", [worldLayer], worldLayer.url);
+  clearLayer(); update();
+  document.getElementById("country").innerHTML = '<p class="muted">Search for a country.</p>';
+}
+function wire() {
+  fillSearch();
+  const q = document.getElementById("q");
+  const go = () => { const c = findCountry(q.value); if (c) selectCountry(c.iso3); };
+  q.addEventListener("change", go);
+  q.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  document.getElementById("world").addEventListener("click", () => showWorld(true));
+  const slider = document.getElementById("width"), out = document.getElementById("width-value");
+  slider.addEventListener("input", () => { widthScale = +slider.value; out.textContent = slider.value + "x"; update(); });
+  const gs = document.getElementById("guesses");
+  if (gs) gs.addEventListener("change", e => { guessMode = e.target.value; update(); });
+  document.getElementById("dots").addEventListener("change", e => { dotsOn = e.target.checked; update(); });
+  document.getElementById("rare-dots").addEventListener("change", e => { rareDotsOn = e.target.checked; update(); });
+  A.addOutlines(W.outlines, iso3 => selectCountry(iso3));
+  A.onIdle(update);
+  showWorld(false);
+  // a link like .../sv-world-map/?country=Kenya opens straight on that country
+  const want = new URLSearchParams(location.search).get("country");
+  if (want) { const c = findCountry(want); if (c) selectCountry(c.iso3); }
+}
+
+(function () {
+  const map = L.map("map", { preferCanvas: true, worldCopyJump: true }).setView([20, 15], 2);
+  const esri = s => "https://server.arcgisonline.com/ArcGIS/rest/services/" + s + "/MapServer/tile/{z}/{y}/{x}";
+  const bases = {
+    "OpenStreetMap": L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }),
+    "Light gray": L.tileLayer(esri("Canvas/World_Light_Gray_Base"), { maxZoom: 16, attribution: "Tiles &copy; Esri" }),
+    "Satellite": L.tileLayer(esri("World_Imagery"), { maxZoom: 18, attribution: "Tiles &copy; Esri, Maxar, Earthstar Geographics" }),
+  };
+  bases["OpenStreetMap"].addTo(map);
+  L.control.layers(bases, null, { position: "topright" }).addTo(map);
+  let outlines = null, outlinesOn = false, rasters = [];
+  const EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  const Thick = L.GridLayer.extend({ createTile(coords, done) {
+    const c = document.createElement("canvas"); c.width = c.height = 512;
+    const url = this.options.urlFor(coords.x, coords.y, coords.z);
+    if (url) drawThick(c, url, coords.z, this.options.color, () => done(null, c)); else setTimeout(() => done(null, c), 0);
+    return c;
+  } });
+  A = {
+    zoom: () => map.getZoom(),
+    bounds() { const b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; },
+    onIdle: f => map.on("moveend zoomend", f),
+    addOutlines(fc, onClick) {
+      outlines = L.geoJSON(fc, { style: { color: "#1f4fd8", weight: 1.5, fillColor: "#1f4fd8", fillOpacity: 0.12 },
+        onEachFeature: (f, l) => l.on("click", ev => { L.DomEvent.stopPropagation(ev); onClick(f.properties.iso3); }) });
+    },
+    showOutlines(on) { if (outlines && on !== outlinesOn) { on ? outlines.addTo(map) : map.removeLayer(outlines); outlinesOn = on; } },
+    makeTile: fc => L.geoJSON(fc, { interactive: false }),
+    show: (g, on) => on ? g.addTo(map) : map.removeLayer(g),
+    makeRaster: (urlFor, color) => new Thick({ urlFor, color, maxNativeZoom: 8, maxZoom: 19, keepBuffer: 4 }),
+    setRasters(list) {
+      rasters.forEach(l => { if (!list.includes(l)) map.removeLayer(l); });
+      list.forEach((l, i) => { if (!map.hasLayer(l)) l.addTo(map); l.setZIndex(10 + i); });
+      rasters = list;
+    },
+    makeDots: fc => L.geoJSON(fc, { interactive: false, pointToLayer: (f, ll) =>
+      L.circleMarker(ll, { radius: 5, color: "#ffffff", weight: 1.5, fillOpacity: 1 }) }),
+    styleDots(g, fn) { g.eachLayer(l => { const s = fn(l.feature.properties);
+      l.setStyle({ fillColor: s.color, opacity: s.visible ? 1 : 0, fillOpacity: s.visible ? 1 : 0 }); l.setRadius(s.r); }); },
+    style(g, fn) { g.setStyle(f => { const s = fn(f.properties);
+      return { color: s.color, weight: s.weight, opacity: s.visible ? s.opacity : 0 }; }); },
+    fly(bb) { return new Promise(res => { map.once("moveend", res);
+      map.flyToBounds([[bb[1], bb[0]], [bb[3], bb[2]]], { duration: 1.6, padding: [20, 20] }); }); },
+  };
+  map.on("click", e => { if (map.getZoom() < OUTLINE_MAX_ZOOM) return;
+    L.popup().setLatLng(e.latlng).setContent('<a target="_blank" href="' + svLink(e.latlng.lat, e.latlng.lng) +
+      '">Open Street View here</a>').openOn(map); });
+  wire();
+})();
+
+</script>
+
+</body></html>
